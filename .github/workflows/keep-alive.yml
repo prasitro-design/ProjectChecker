@@ -2,14 +2,42 @@ name: Keep Web Active
 
 on:
   schedule:
-    # ทำงานอัตโนมัติทุกๆ 360 นาที
-    - cron: '*/360 * * * *'
+    # ทำงานอัตโนมัติทุกๆ 6 ชั่วโมง (360 นาที)
+    - cron: '0 */6 * * *'
   workflow_dispatch:
 
 jobs:
-  ping-web:
+  wake-streamlit:
     runs-on: ubuntu-latest
     steps:
-      - name: Ping Website
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Install Playwright
         run: |
-          curl -fsSL -A "Mozilla/5.0" -o /dev/null -w "HTTP Status: %{http_code}\n" "https://projectchecker-checkerform.streamlit.app/"
+          pip install playwright
+          playwright install --with-deps chromium
+
+      - name: Open and Wake Streamlit App
+        run: |
+          python - << 'EOF'
+          from playwright.sync_api import sync_playwright
+          import time
+
+          with sync_playwright() as p:
+              browser = p.chromium.launch()
+              page = browser.new_page()
+              page.goto("https://projectchecker-checkerform.streamlit.app/", wait_until="domcontentloaded", timeout=60000)
+              time.sleep(5)
+              btn = page.locator("button", has_text="get this app back up")
+              if btn.count() > 0:
+                  btn.first.click()
+                  print("Clicked wake up button")
+                  time.sleep(15)
+              else:
+                  print("App is active")
+                  time.sleep(10)
+              browser.close()
+          EOF
