@@ -1,0 +1,15 @@
+name: Keep Web Active
+
+on:
+  schedule:
+    # ทำงานอัตโนมัติทุกๆ 360 นาที
+    - cron: '*/360 * * * *'
+  workflow_dispatch:
+
+jobs:
+  ping-web:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Ping Website
+        run: |
+          curl -fsSL -A "Mozilla/5.0" -o /dev/null -w "HTTP Status: %{http_code}\n" "https://ใส่ลิงก์เว็บของคุณที่นี่"
