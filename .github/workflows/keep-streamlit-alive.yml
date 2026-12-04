@@ -1,47 +1,15 @@
-name: Keep Streamlit Alive
+name: Keep Web Active
 
 on:
   schedule:
-    - cron: '0 */6 * * *' # รันทุก 6 ชั่วโมง เผื่อรอบไหน GitHub ดีเลย์
-  workflow_dispatch:
+    # สั่งทำงานทุกๆ 120 นาที (เวลาจริงอาจคลาดเคลื่อนเล็กน้อยตามคิวของ GitHub)
+    - cron: '*/120 * * * *'
+  workflow_dispatch: # อนุญาตให้กดสั่งรันทดสอบด้วยตัวเองได้
 
 jobs:
-  wake-up:
+  ping-web:
     runs-on: ubuntu-latest
     steps:
-      - name: Set up Python
-        uses: actions/setup-python@v5
-        with:
-          python-version: '3.11'
-
-      - name: Install Playwright & Chromium
+      - name: Ping Web Page
         run: |
-          pip install playwright
-          playwright install --with-deps chromium
-
-      - name: Visit and Wake Streamlit App
-        run: |
-          python - << 'EOF'
-          from playwright.sync_api import sync_playwright
-
-          URL = "https://projectchecker-checkerform.streamlit.app/"
-
-          with sync_playwright() as p:
-              browser = p.chromium.launch(headless=True)
-              page = browser.new_page()
-              page.goto(URL, wait_until="domcontentloaded", timeout=60000)
-
-              # รอให้หน้าเว็บโหลดและเชื่อมต่อ WebSocket
-              page.wait_for_timeout(15000)
-
-              # เช็กว่ามีปุ่มปลุกแอปไหม ถ้ามีให้กดแล้วรอแอปตื่น
-              wake_btn = page.locator('button:has-text("Yes, get this app back up")')
-              if wake_btn.count() > 0 and wake_btn.first.is_visible():
-                  print("App is sleeping. Clicking wake-up button...")
-                  wake_btn.first.click()
-                  page.wait_for_timeout(30000)
-              else:
-                  print("App is awake and WebSocket connected.")
-
-              browser.close()
-          EOF
+          curl -fsS -I "https://your-username.github.io/your-repo/" || exit 1
